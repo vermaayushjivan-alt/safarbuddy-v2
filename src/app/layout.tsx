@@ -36,6 +36,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: 'Chalfirr - Your Travel Companion',
   description: 'Book hotels, resorts, homestays and holiday packages with Chalfirr.',
+  // SEO-P1: site-wide defaults for link previews (WhatsApp / Facebook / ads).
+  // The default image comes from src/app/opengraph-image.tsx.
+  openGraph: {
+    siteName: 'Chalfirr',
+    type: 'website',
+    locale: 'en_IN',
+  },
+  twitter: { card: 'summary_large_image' },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -61,6 +69,8 @@ const organizationJsonLd = {
   email: ORG_CONTACT.email,
   telephone: ORG_CONTACT.phone,
   address: ORG_CONTACT.address,
+  // SEO-P1: real file already in /public (helps Google pick the brand logo).
+  logo: `${getSiteUrl()}/icon-512.png`,
 };
 
 const websiteJsonLd = {
@@ -81,7 +91,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en-IN">
       <body className={inter.className}>
         <script
           type="application/ld+json"
