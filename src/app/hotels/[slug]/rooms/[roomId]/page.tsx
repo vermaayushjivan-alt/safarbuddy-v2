@@ -49,7 +49,30 @@ export async function generateMetadata({
   if (!hotel) return { title: `Room not found | ${SITE_NAME}` };
   const room = await getBookableRoomById(hotel.id, roomId);
   if (!room) return { title: `Room not found | ${SITE_NAME}` };
-  return { title: `${room.room_name} — ${hotel.hotel_name} | ${SITE_NAME}` };
+
+  // SEO-P1: this page is reachable with many ?checkin=&checkout=&guests=
+  // variations — one canonical (no query) stops them competing with each
+  // other, and a description + OG tags give it a proper search/share snippet.
+  const title = `${room.room_name} — ${hotel.hotel_name} | ${SITE_NAME}`;
+  const where = [hotel.city, hotel.state].filter(Boolean).join(", ");
+  const description = `${room.room_name} at ${hotel.hotel_name}${
+    where ? `, ${where}` : ""
+  }. ${room.price != null ? `From ₹${Number(room.price).toLocaleString("en-IN")} per night. ` : ""}Check photos and book on ${SITE_NAME}.`;
+  const canonicalPath = `/hotels/${slugify(hotel.slug) || slug}/rooms/${room.id}`;
+  const image = room.images?.[0]?.publicUrl;
+  return {
+    title,
+    description,
+    alternates: { canonical: canonicalPath },
+    openGraph: {
+      title,
+      description,
+      url: canonicalPath,
+      siteName: SITE_NAME,
+      type: "website",
+      images: image ? [{ url: image }] : undefined,
+    },
+  };
 }
 
 function formatPrice(price: number | null): string {
