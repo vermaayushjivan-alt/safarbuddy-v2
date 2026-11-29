@@ -26,6 +26,10 @@ import { slugify } from "@/lib/utils/format";
 import { SITE_NAME } from "@/lib/seo/site";
 import HotelGallery from "@/components/public/HotelGallery";
 import ReadMore from "@/components/public/ReadMore";
+import HotelWhatsAppButton, {
+  buildHotelWhatsAppLink,
+  toWhatsAppNumber,
+} from "@/components/public/HotelWhatsAppButton";
 
 // ROOM-06 — public room detail page. Server component, no auth required.
 // Styled to match the hotel detail page (app-style gallery, title + price,
@@ -94,10 +98,11 @@ export default async function RoomDetailPage({
     checkin?: string;
     checkout?: string;
     guests?: string;
+    utm_campaign?: string;
   }>;
 }) {
   const { slug, roomId } = await params;
-  const { checkin, checkout, guests } = await searchParams;
+  const { checkin, checkout, guests, utm_campaign } = await searchParams;
 
   // HOME-HOTEL-SEARCH-01: carry dates/guests through to the booking form
   // and to sibling room links.
@@ -134,6 +139,17 @@ export default async function RoomDetailPage({
   const supportTel = `tel:${footerContact.supportPhone.replace(/\s+/g, "")}`;
   const bookHref = `/hotels/${canonicalSlug}/book?room=${room.id}${stayQuerySuffix}`;
   const hotelHref = `/hotels/${canonicalSlug}${stayQuery}`;
+  // PILOT-WA-01: "Chat on WhatsApp" with this room + hotel + ad tag prefilled.
+  const whatsappHref = buildHotelWhatsAppLink({
+    number: toWhatsAppNumber(footerContact.supportPhone),
+    hotelName: `${room.room_name} - ${hotel.hotel_name}`,
+    city: hotel.city,
+    slug: canonicalSlug,
+    campaign: utm_campaign,
+    checkin,
+    checkout,
+    guests,
+  });
 
   const aboutText = `A ${room.room_type} room at ${hotel.hotel_name}, accommodating up to ${room.max_occupancy} guest${room.max_occupancy === 1 ? "" : "s"}${
     room.bed_type ? ` with ${room.bed_type.toLowerCase()} bedding` : ""
@@ -342,6 +358,7 @@ export default async function RoomDetailPage({
               >
                 Book This Room
               </Link>
+              <HotelWhatsAppButton href={whatsappHref} variant="full" />
             </aside>
           </div>
         </div>
@@ -358,16 +375,19 @@ export default async function RoomDetailPage({
               ₹{formatPrice(room.price)}
             </p>
           </div>
-          <a
-            href={supportTel}
-            aria-label="Call Chalfirr support"
-            className="focus-ring ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sky text-white shadow-md transition active:scale-95"
-          >
-            <Phone size={20} aria-hidden />
-          </a>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <HotelWhatsAppButton href={whatsappHref} variant="icon" />
+            <a
+              href={supportTel}
+              aria-label="Call Chalfirr support"
+              className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sky text-white shadow-md transition active:scale-95"
+            >
+              <Phone size={20} aria-hidden />
+            </a>
+          </div>
           <Link
             href={bookHref}
-            className="focus-ring rounded-full bg-orange px-7 py-3 font-heading text-[14px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(255,106,43,0.7)] transition active:scale-[0.97]"
+            className="focus-ring rounded-full bg-orange px-6 py-3 font-heading text-[14px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(255,106,43,0.7)] transition active:scale-[0.97]"
           >
             Book Now
           </Link>
