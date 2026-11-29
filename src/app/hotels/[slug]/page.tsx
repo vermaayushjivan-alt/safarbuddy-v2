@@ -29,6 +29,8 @@ import { absoluteUrl, SITE_NAME } from "@/lib/seo/site";
 import HotelGallery from "@/components/public/HotelGallery";
 import HotelMap from "@/components/public/HotelMap";
 import HotelInquiryForm from "@/components/public/HotelInquiryForm";
+import NearbyLandmarks from "@/components/public/NearbyLandmarks";
+import { formatKm, getNearbyAyodhyaLandmarks } from "@/lib/geo/ayodhya-landmarks";
 import HotelWhatsAppButton, {
   buildHotelWhatsAppLink,
   toWhatsAppNumber,
@@ -69,11 +71,19 @@ export async function generateMetadata({
     hotel.starting_price != null
       ? ` Rooms from ₹${hotel.starting_price.toLocaleString("en-IN")} per night.`
       : "";
+  // SEO-P2: real distance to Ram Mandir (computed from the hotel's own
+  // coordinates) — only when it exists and the hotel is in the Ayodhya area.
+  const ramMandir = getNearbyAyodhyaLandmarks(hotel.latitude, hotel.longitude).find(
+    (l) => l.name === "Ram Mandir"
+  );
+  const distBit = ramMandir
+    ? ` About ${formatKm(ramMandir.km)} from Ram Mandir.`
+    : "";
   const rawDescription =
     hotel.description?.trim() ||
     (locationBits
-      ? `Book ${hotel.hotel_name} in ${locationBits}.${priceBit} Compare rooms and prices, and reserve directly on ${SITE_NAME}.`
-      : `Book ${hotel.hotel_name} on ${SITE_NAME}.${priceBit} Compare rooms and prices, and reserve directly.`);
+      ? `Book ${hotel.hotel_name} in ${locationBits}.${distBit}${priceBit} Compare rooms and prices, and reserve directly on ${SITE_NAME}.`
+      : `Book ${hotel.hotel_name} on ${SITE_NAME}.${distBit}${priceBit} Compare rooms and prices, and reserve directly.`);
   const description =
     rawDescription.length > 160
       ? `${rawDescription.slice(0, 157).trimEnd()}...`
@@ -628,6 +638,12 @@ export default async function HotelDetailPage({
                   </div>
                 </section>
               )}
+
+              {/* SEO-P2: real per-hotel distances (from the hotel's coordinates) */}
+              <NearbyLandmarks
+                landmarks={getNearbyAyodhyaLandmarks(hotel.latitude, hotel.longitude)}
+                hotelName={hotel.hotel_name}
+              />
 
               {/* PILOT-01: no-login enquiry (ad landing leads) */}
               <section id="enquire" className="mt-10 scroll-mt-24">
