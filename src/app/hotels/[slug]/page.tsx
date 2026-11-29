@@ -63,11 +63,17 @@ export async function generateMetadata({
     ? `${hotel.hotel_name} — Hotel in ${locationBits} | ${SITE_NAME}`
     : `${hotel.hotel_name} | ${SITE_NAME}`;
 
+  // SEO-P1: the real "from" price (hotel.starting_price) in the fallback copy
+  // lifts click-through; it is only mentioned when the field actually has a value.
+  const priceBit =
+    hotel.starting_price != null
+      ? ` Rooms from ₹${hotel.starting_price.toLocaleString("en-IN")} per night.`
+      : "";
   const rawDescription =
     hotel.description?.trim() ||
     (locationBits
-      ? `Book ${hotel.hotel_name} in ${locationBits}. Compare rooms and prices, and reserve directly on ${SITE_NAME}.`
-      : `Book ${hotel.hotel_name} on ${SITE_NAME}. Compare rooms and prices, and reserve directly.`);
+      ? `Book ${hotel.hotel_name} in ${locationBits}.${priceBit} Compare rooms and prices, and reserve directly on ${SITE_NAME}.`
+      : `Book ${hotel.hotel_name} on ${SITE_NAME}.${priceBit} Compare rooms and prices, and reserve directly.`);
   const description =
     rawDescription.length > 160
       ? `${rawDescription.slice(0, 157).trimEnd()}...`
@@ -239,11 +245,15 @@ export default async function HotelDetailPage({
   // room-type.actions.ts for why this was missing.
   // MOBILE-03: rooms, gallery and amenities are independent reads, so they
   // run in parallel instead of one after another.
-  const [bookableRooms, galleryImages, facilities] = await Promise.all([
-    getBookableRoomsForHotel(hotel.id),
-    getHotelGalleryImages(hotel.id),
-    getHotelFacilitiesPublic(hotel.id),
-  ]);
+  // SEO-P1: the review summary is also independent — read it in the same
+  // parallel batch instead of one extra round-trip afterwards.
+  const [bookableRooms, galleryImages, facilities, reviewSummary] =
+    await Promise.all([
+      getBookableRoomsForHotel(hotel.id),
+      getHotelGalleryImages(hotel.id),
+      getHotelFacilitiesPublic(hotel.id),
+      getHotelReviewSummary(hotel.id),
+    ]);
 
   // PUBLIC-02: full gallery (was only ever hotel.thumbnail — a single
   // is_primary image — before this). See getHotelGalleryImages.
@@ -257,7 +267,6 @@ export default async function HotelDetailPage({
   // null pre-reviews-system) HotelRecord fields, not invented ones.
   // GOLIVE-15: real review summary; the structured-data rating below is only
   // emitted when at least one PUBLISHED review exists (never invented).
-  const reviewSummary = await getHotelReviewSummary(hotel.id);
 
   const hotelJsonLd = {
     "@context": "https://schema.org",
