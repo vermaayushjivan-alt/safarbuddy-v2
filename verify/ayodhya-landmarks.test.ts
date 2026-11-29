@@ -1,1 +1,54 @@
+// ROOT PATH: verify/ayodhya-landmarks.test.ts
+import { describe, expect, it } from "vitest";
+import {
+  AYODHYA_LANDMARKS,
+  formatKm,
+  getNearbyAyodhyaLandmarks,
+  haversineKm,
+} from "@/lib/geo/ayodhya-landmarks";
 
+describe("haversineKm", () => {
+  it("is 0 for the same point and symmetric", () => {
+    expect(haversineKm(26.8, 82.2, 26.8, 82.2)).toBeCloseTo(0, 5);
+    const a = haversineKm(26.7956, 82.1943, 26.795556, 82.201643);
+    const b = haversineKm(26.795556, 82.201643, 26.7956, 82.1943);
+    expect(a).toBeCloseTo(b, 6);
+  });
+  it("Ram Mandir -> Hanuman Garhi is roughly 0.7 km", () => {
+    const d = haversineKm(26.7956, 82.1943, 26.795556, 82.201643);
+    expect(d).toBeGreaterThan(0.6);
+    expect(d).toBeLessThan(0.9);
+  });
+  it("Ram Mandir -> airport is roughly 7 km straight-line", () => {
+    const d = haversineKm(26.7956, 82.1943, 26.748034, 82.150781);
+    expect(d).toBeGreaterThan(6.4);
+    expect(d).toBeLessThan(7.3);
+  });
+});
+
+describe("getNearbyAyodhyaLandmarks", () => {
+  it("returns every landmark sorted nearest-first for an Ayodhya hotel", () => {
+    const list = getNearbyAyodhyaLandmarks(26.7985, 82.2);
+    expect(list).toHaveLength(AYODHYA_LANDMARKS.length);
+    const kms = list.map((l) => l.km);
+    expect([...kms].sort((x, y) => x - y)).toEqual(kms);
+    expect(list.find((l) => l.name === "Ram Mandir")).toBeTruthy();
+  });
+  it("returns [] for hotels outside Ayodhya (e.g. Lucknow)", () => {
+    expect(getNearbyAyodhyaLandmarks(26.8467, 80.9462)).toEqual([]);
+  });
+  it("returns [] for missing or invalid coordinates", () => {
+    expect(getNearbyAyodhyaLandmarks(null, null)).toEqual([]);
+    expect(getNearbyAyodhyaLandmarks(undefined, 82.2)).toEqual([]);
+    expect(getNearbyAyodhyaLandmarks(NaN, 82.2)).toEqual([]);
+    expect(getNearbyAyodhyaLandmarks(200, 82.2)).toEqual([]);
+  });
+});
+
+describe("formatKm", () => {
+  it("formats distances", () => {
+    expect(formatKm(0.8)).toBe("0.8 km");
+    expect(formatKm(12)).toBe("12.0 km");
+    expect(formatKm(0.04)).toBe("under 0.1 km");
+  });
+});
