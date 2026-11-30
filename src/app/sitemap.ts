@@ -35,6 +35,12 @@ import type { MetadataRoute } from 'next';
 import { getSiteUrl } from '@/lib/seo/site';
 import { getPublishedHotels } from '@/app/actions/hotel.actions';
 import { getAllPublicDestinations } from '@/app/actions/destination.actions';
+import { slugify } from '@/lib/utils/format';
+import {
+  MIN_HOTELS_TO_INDEX,
+  getLandingLandmarks,
+  hotelsNearLandmark,
+} from '@/lib/geo/ayodhya-landmarks';
 
 const SITEMAP_FETCH_LIMIT = 5000;
 
@@ -70,19 +76,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   let hotelRoutes: MetadataRoute.Sitemap = [];
+  let landmarkRoutes: MetadataRoute.Sitemap = [];
   try {
     const { data: hotels } = await getPublishedHotels(1, SITEMAP_FETCH_LIMIT);
-    hotelRoutes = hotels.map((hotel) => ({
-      url: `${siteUrl}/hotels/${hotel.slug}`,
-      lastModified: toLastModified(hotel.updated_at),
-      changeFrequency: 'weekly',
-      priority: 0.7,
-    }));
+    hotelRoutes = hotels.map((hotel) => {
+      // SEO-P3: legacy rows can hold a non-canonical slug (spaces, mixed
+      // case). The page canonical already uses the slugified form, so the
+      // sitemap must list that same URL — never a raw value with spaces.
+      const canonical = hotel.slug ? slugify(hotel.slug) : '';
+      return {
+        url: `${siteUrl}/hotels/${canonical.length > 0 ? canonical : hotel.id}`,
+        lastModified: toLastModified(hotel.updated_at),
+        changeFrequency: 'weekly' as const,
+        priority: 0.7,
+      };
+    });
+
+    // SEO-P3: "Hotels near X" pages are listed ONLY when they have enough
+    // real hotels (thin-content guard — same rule as the page's noindex).
+    landmarkRoutes = getLandingLandmarks()
+      .filter((l) => hotelsNearLandmark(hotels, l).length >= MIN_HOTELS_TO_INDEX)
+      .map((l) => ({
+        url: `${siteUrl}/hotels/near/${l.slug}`,
+        changeFrequency: 'weekly' as const,
+        priority: 0.6,
+      }));
   } catch {
     // A sitemap request must still return the static routes even if
     // the DB read fails (e.g. transient outage) — a 500 here would
     // pull the whole sitemap out of rotation, not just the hotel URLs.
     hotelRoutes = [];
+    landmarkRoutes = [];
   }
 
   let destinationRoutes: MetadataRoute.Sitemap = [];
@@ -101,6 +125,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     destinationRoutes = [];
   }
 
-  return [...staticRoutes, ...hotelRoutes, ...destinationRoutes];
+  return [...staticRoutes, ...hotelRoutes, ...landmarkRoutes, ...destinationRoutes];
 }
 
