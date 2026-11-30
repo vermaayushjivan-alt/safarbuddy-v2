@@ -4,6 +4,7 @@ import {
   AYODHYA_LANDMARKS,
   MIN_HOTELS_TO_INDEX,
   formatKm,
+  formatKmHi,
   getLandingLandmarks,
   getLandmarkBySlug,
   getNearbyAyodhyaLandmarks,
@@ -88,5 +89,18 @@ describe("landing pages data", () => {
   it("thin-content threshold is a sane positive integer", () => {
     expect(Number.isInteger(MIN_HOTELS_TO_INDEX)).toBe(true);
     expect(MIN_HOTELS_TO_INDEX).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("Hindi landing data", () => {
+  it("every landmark has a Hindi name and sentence in Devanagari", () => {
+    for (const l of AYODHYA_LANDMARKS) {
+      expect(l.nameHi).toMatch(/[\u0900-\u097F]/);
+      expect(l.blurbHi).toMatch(/[\u0900-\u097F]/);
+    }
+  });
+  it("formats Hindi distances", () => {
+    expect(formatKmHi(0.8)).toBe("0.8 किमी");
+    expect(formatKmHi(0.04)).toBe("0.1 किमी से कम");
   });
 });
