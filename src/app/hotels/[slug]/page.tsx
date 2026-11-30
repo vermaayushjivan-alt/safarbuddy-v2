@@ -321,6 +321,19 @@ export default async function HotelDetailPage({
         }
       : {}),
     telephone: hotel.phone ?? undefined,
+    // SEO-P3: real fields only — check-in/out come from the hotel record and
+    // amenities from the facilities the hotel actually has enabled.
+    ...(hotel.check_in_time ? { checkinTime: hotel.check_in_time } : {}),
+    ...(hotel.check_out_time ? { checkoutTime: hotel.check_out_time } : {}),
+    ...(facilities.length > 0
+      ? {
+          amenityFeature: facilities.map((f) => ({
+            "@type": "LocationFeatureSpecification",
+            name: f.label,
+            value: true,
+          })),
+        }
+      : {}),
   };
 
   const breadcrumbJsonLd = {
