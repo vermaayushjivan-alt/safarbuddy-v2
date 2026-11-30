@@ -24,6 +24,9 @@ export type Landmark = {
   landing: boolean;
   /** One short, factual sentence (checked against public sources). */
   blurb: string;
+  /** Hindi name and the same factual sentence in Hindi (for /hi/ pages). */
+  nameHi: string;
+  blurbHi: string;
 };
 
 export const AYODHYA_LANDMARKS: readonly Landmark[] = [
@@ -35,6 +38,9 @@ export const AYODHYA_LANDMARKS: readonly Landmark[] = [
     landing: true,
     blurb:
       'Ram Mandir is the Hindu temple of Ram Lalla (the infant form of Rama) in Ayodhya, consecrated on 22 January 2024.',
+    nameHi: 'राम मंदिर',
+    blurbHi:
+      'राम मंदिर अयोध्या में रामलला (बाल रूप में भगवान राम) का हिंदू मंदिर है, जिसकी प्राण प्रतिष्ठा 22 जनवरी 2024 को हुई।',
   },
   {
     slug: 'hanuman-garhi',
@@ -43,6 +49,8 @@ export const AYODHYA_LANDMARKS: readonly Landmark[] = [
     lng: 82.201643,
     landing: true,
     blurb: 'Hanuman Garhi is a temple of Hanuman in the heart of Ayodhya town.',
+    nameHi: 'हनुमान गढ़ी',
+    blurbHi: 'हनुमान गढ़ी अयोध्या नगर के बीचों-बीच स्थित हनुमान जी का मंदिर है।',
   },
   {
     slug: 'kanak-bhawan',
@@ -51,6 +59,8 @@ export const AYODHYA_LANDMARKS: readonly Landmark[] = [
     lng: 82.199299,
     landing: true,
     blurb: 'Kanak Bhawan is a temple of Rama and Sita, close to Hanuman Garhi.',
+    nameHi: 'कनक भवन',
+    blurbHi: 'कनक भवन भगवान राम और माता सीता का मंदिर है, जो हनुमान गढ़ी के पास है।',
   },
   {
     slug: 'ram-ki-paidi',
@@ -60,6 +70,9 @@ export const AYODHYA_LANDMARKS: readonly Landmark[] = [
     landing: true,
     blurb:
       'Ram Ki Paidi is a series of ghats on the Sarayu River, known for the Ayodhya Deepotsav held during Diwali.',
+    nameHi: 'राम की पैड़ी (सरयू घाट)',
+    blurbHi:
+      'राम की पैड़ी सरयू नदी पर बने घाटों की श्रृंखला है, जो दीवाली पर होने वाले अयोध्या दीपोत्सव के लिए प्रसिद्ध है।',
   },
   {
     slug: 'ayodhya-railway-station',
@@ -68,6 +81,8 @@ export const AYODHYA_LANDMARKS: readonly Landmark[] = [
     lng: 82.200604,
     landing: true,
     blurb: 'Ayodhya Dham Junction (station code AY) is the main railway station serving Ayodhya.',
+    nameHi: 'अयोध्या धाम जंक्शन (रेलवे स्टेशन)',
+    blurbHi: 'अयोध्या धाम जंक्शन (स्टेशन कोड AY) अयोध्या का मुख्य रेलवे स्टेशन है।',
   },
   {
     slug: 'ayodhya-airport',
@@ -76,6 +91,8 @@ export const AYODHYA_LANDMARKS: readonly Landmark[] = [
     lng: 82.150781,
     landing: false,
     blurb: 'Maharishi Valmiki International Airport Ayodhya Dham (IATA: AYJ) serves Ayodhya.',
+    nameHi: 'अयोध्या एयरपोर्ट',
+    blurbHi: 'महर्षि वाल्मीकि अंतरराष्ट्रीय हवाई अड्डा अयोध्या धाम (IATA: AYJ) अयोध्या को हवाई सेवा देता है।',
   },
 ];
 
@@ -199,4 +216,9 @@ export function hotelsNearLandmark<
 /** "0.8 km" / "under 0.1 km" for display. */
 export function formatKm(km: number): string {
   return km < 0.1 ? 'under 0.1 km' : `${km.toFixed(1)} km`;
+}
+
+/** Same, in Hindi: "0.8 किमी" / "0.1 किमी से कम". */
+export function formatKmHi(km: number): string {
+  return km < 0.1 ? '0.1 किमी से कम' : `${km.toFixed(1)} किमी`;
 }
