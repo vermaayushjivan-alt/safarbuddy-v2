@@ -48,6 +48,8 @@ function isPublicRoute(pathname: string) {
     pathname.startsWith("/hotels/") ||
     pathname.startsWith("/destinations/") ||
     pathname.startsWith("/offers/") ||
+    // SEO-P4: Hindi "hotels near <landmark>" landing pages (public, crawlable).
+    pathname.startsWith("/hi/hotels/near/") ||
     // GOLIVE-06: the /book pages check the session themselves and redirect
     // to /login with the room/dates query preserved.
     pathname.startsWith("/packages/") ||
