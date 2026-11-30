@@ -6,6 +6,7 @@ import { RootProvider } from '@/components/providers/RootProvider';
 import MobileBottomNav from '@/components/layout/MobileBottomNav';
 import InstallPrompt from '@/components/layout/InstallPrompt';
 import MetaPixel from '@/components/analytics/MetaPixel';
+import AppSplash, { SPLASH_FLAG_SCRIPT } from '@/components/layout/AppSplash';
 import { getSiteUrl, SITE_NAME, ORG_CONTACT } from '@/lib/seo/site';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -48,8 +49,10 @@ export const metadata: Metadata = {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
       { url: '/favicon.png', type: 'image/png' },
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      // SPLASH-01: icon-192.png / icon-512.png are 1-byte placeholder files;
+      // the real icons are the -2 files (same ones the PWA manifest uses).
+      { url: '/icon-192-2.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512-2.png', sizes: '512x512', type: 'image/png' },
     ],
     shortcut: '/favicon.ico',
     apple: '/apple-touch-icon.png',
@@ -70,7 +73,7 @@ const organizationJsonLd = {
   telephone: ORG_CONTACT.phone,
   address: ORG_CONTACT.address,
   // SEO-P1: real file already in /public (helps Google pick the brand logo).
-  logo: `${getSiteUrl()}/icon-512.png`,
+  logo: `${getSiteUrl()}/icon-512-2.png`,
 };
 
 const websiteJsonLd = {
@@ -91,8 +94,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" suppressHydrationWarning>
       <body className={inter.className}>
+        {/* SPLASH-01: animated launch screen, installed app only. The script
+            marks <html> before first paint; the overlay is display:none otherwise. */}
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_FLAG_SCRIPT }} />
+        <AppSplash />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
