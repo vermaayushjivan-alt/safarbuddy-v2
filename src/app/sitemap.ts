@@ -96,11 +96,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // real hotels (thin-content guard — same rule as the page's noindex).
     landmarkRoutes = getLandingLandmarks()
       .filter((l) => hotelsNearLandmark(hotels, l).length >= MIN_HOTELS_TO_INDEX)
-      .map((l) => ({
-        url: `${siteUrl}/hotels/near/${l.slug}`,
-        changeFrequency: 'weekly' as const,
-        priority: 0.6,
-      }));
+      .flatMap((l) => {
+        const en = `${siteUrl}/hotels/near/${l.slug}`;
+        const hi = `${siteUrl}/hi/hotels/near/${l.slug}`;
+        // SEO-P4: English + Hindi versions, each pointing at the other.
+        const languages = { 'en-IN': en, 'hi-IN': hi };
+        return [
+          { url: en, changeFrequency: 'weekly' as const, priority: 0.6, alternates: { languages } },
+          { url: hi, changeFrequency: 'weekly' as const, priority: 0.5, alternates: { languages } },
+        ];
+      });
   } catch {
     // A sitemap request must still return the static routes even if
     // the DB read fails (e.g. transient outage) — a 500 here would
