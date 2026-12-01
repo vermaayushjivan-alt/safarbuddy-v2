@@ -12,6 +12,11 @@ import {
 import { validateCouponPublic } from '@/app/actions/coupon.actions';
 import { normalizePhone, PHONE_HELP_TEXT } from '@/lib/utils/phone';
 import type { BookableRoom } from '@/app/actions/room-type.actions';
+import { footerContact } from '@/data/home';
+import {
+  buildHotelWhatsAppLink,
+  toWhatsAppNumber,
+} from '@/components/public/HotelWhatsAppButton';
 
 interface BookingFormProps {
   mode: 'hotel' | 'package';
@@ -246,10 +251,17 @@ export default function BookingForm({
           return;
         }
 
+        // In production Next.js replaces the text of an error thrown by a
+        // server action with a generic "Server Components render" message,
+        // so the visitor would see something meaningless. Show a helpful
+        // one instead (most common cause: the room is not open for those
+        // dates), and the real message whenever it does come through.
+        const raw = err instanceof Error ? err.message : '';
+        const masked = raw === '' || raw.includes('Server Components render');
         setError(
-          err instanceof Error
-            ? err.message
-            : 'Something went wrong while creating the booking.'
+          masked
+            ? 'We could not complete this booking for the selected room and dates. The room may not be open for these dates — please try different dates or another room, or message us on WhatsApp and we will help.'
+            : raw
         );
       }
     });
@@ -263,6 +275,23 @@ export default function BookingForm({
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
           {error}
+          {mode === 'hotel' && (
+            <a
+              href={buildHotelWhatsAppLink({
+                number: toWhatsAppNumber(footerContact.supportPhone),
+                hotelName: targetName,
+                slug: targetName,
+                checkin: checkInDate || null,
+                checkout: checkOutDate || null,
+                guests: String(numGuests),
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 block font-semibold underline"
+            >
+              Message us on WhatsApp
+            </a>
+          )}
         </div>
       )}
 
