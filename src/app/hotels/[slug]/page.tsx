@@ -30,6 +30,7 @@ import HotelGallery from "@/components/public/HotelGallery";
 import HotelMap from "@/components/public/HotelMap";
 import HotelInquiryForm from "@/components/public/HotelInquiryForm";
 import NearbyLandmarks from "@/components/public/NearbyLandmarks";
+import HowItWorks from "@/components/public/HowItWorks";
 import { formatKm, getNearbyAyodhyaLandmarks } from "@/lib/geo/ayodhya-landmarks";
 import HotelWhatsAppButton, {
   buildHotelWhatsAppLink,
@@ -657,6 +658,9 @@ export default async function HotelDetailPage({
                 landmarks={getNearbyAyodhyaLandmarks(hotel.latitude, hotel.longitude)}
                 hotelName={hotel.hotel_name}
               />
+
+              {/* TRUST-01: plain-language booking steps + real contact details */}
+              <HowItWorks whatsappHref={whatsappHref} />
 
               {/* PILOT-01: no-login enquiry (ad landing leads) */}
               <section id="enquire" className="mt-10 scroll-mt-24">
