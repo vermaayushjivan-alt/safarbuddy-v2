@@ -295,7 +295,7 @@ export function HotelForm({ mode, hotel }: HotelFormProps) {
       <div className="space-y-3 rounded-2xl border border-deep/15 bg-white p-4">
         <Field
           label="Google Maps link"
-          hint="Open the hotel in Google Maps \u2192 Share \u2192 Copy link, paste it here and tap Get location. Latitude and longitude fill automatically."
+          hint="Open the hotel in Google Maps → Share → Copy link, paste it here and tap Get location. Latitude and longitude fill automatically."
         >
           <div className="flex gap-2">
             <input
@@ -344,7 +344,7 @@ export function HotelForm({ mode, hotel }: HotelFormProps) {
                 {nearbyPreview.map((l) => (
                   <li key={l.name} className="flex justify-between gap-3">
                     <span>{l.name}</span>
-                    <span className="font-semibold">{formatKm(l.km)}</span>
+                    <span className="shrink-0 whitespace-nowrap font-semibold">{formatKm(l.km)}</span>
                   </li>
                 ))}
               </ul>
