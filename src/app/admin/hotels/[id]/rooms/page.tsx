@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { HotelRepository } from '@/lib/repositories/hotel.repository';
 import { RoomTypeRepository } from '@/lib/repositories/room-type.repository';
 import { getRoomInventorySummaryForHotelAdmin } from '@/app/actions/room-inventory.actions';
+import DeleteRoomButton from '@/components/admin/hotels/DeleteRoomButton';
 
 interface AdminHotelRoomsPageProps {
   params: Promise<{
@@ -190,6 +191,7 @@ export default async function AdminHotelRoomsPage({ params }: AdminHotelRoomsPag
                     >
                       Availability
                     </Link>
+                    <DeleteRoomButton hotelId={hotelId} roomId={roomId} roomName={roomName} />
                   </div>
                 </div>
               </div>
