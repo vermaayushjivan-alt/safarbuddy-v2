@@ -8,6 +8,11 @@ import {
   type HotelInput,
 } from "@/app/actions/hotel.actions";
 import { getAllVendorsForDropdown } from "@/app/actions/vendor.actions";
+import { resolveMapsLink } from "@/app/actions/map-link.actions";
+import {
+  formatKm,
+  getNearbyAyodhyaLandmarks,
+} from "@/lib/geo/ayodhya-landmarks";
 import type { HotelRecord } from "@/lib/repositories/hotel.repository";
 import { slugify } from "@/lib/utils/format";
 
@@ -27,6 +32,10 @@ export function HotelForm({ mode, hotel }: HotelFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // MAPLINK-01: paste a Google Maps link -> coordinates
+  const [mapsLink, setMapsLink] = useState("");
+  const [resolving, setResolving] = useState(false);
+  const [mapsMsg, setMapsMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Vendor dropdown state
   const [vendors, setVendors] = useState<
@@ -120,6 +129,38 @@ export function HotelForm({ mode, hotel }: HotelFormProps) {
       [key]: value,
     }));
   }
+
+  async function handleResolveMapsLink() {
+    setMapsMsg(null);
+    setResolving(true);
+    try {
+      const result = await resolveMapsLink(mapsLink);
+      if (result.success) {
+        setForm((prev) => ({
+          ...prev,
+          latitude: result.data.lat,
+          longitude: result.data.lng,
+        }));
+        setMapsMsg({
+          ok: true,
+          text: `Location set: ${result.data.lat}, ${result.data.lng}. Remember to press Save.`,
+        });
+      } else {
+        setMapsMsg({ ok: false, text: result.error });
+      }
+    } catch (err) {
+      setMapsMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : "Could not read that link.",
+      });
+    } finally {
+      setResolving(false);
+    }
+  }
+
+  const nearbyPreview = getNearbyAyodhyaLandmarks(form.latitude, form.longitude);
+  const hasCoords =
+    typeof form.latitude === "number" && typeof form.longitude === "number";
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -249,6 +290,76 @@ export function HotelForm({ mode, hotel }: HotelFormProps) {
             className={inputClass}
           />
         </Field>
+      </div>
+
+      <div className="space-y-3 rounded-2xl border border-deep/15 bg-white p-4">
+        <Field
+          label="Google Maps link"
+          hint="Open the hotel in Google Maps \u2192 Share \u2192 Copy link, paste it here and tap Get location. Latitude and longitude fill automatically."
+        >
+          <div className="flex gap-2">
+            <input
+              type="text"
+              inputMode="url"
+              placeholder="https://maps.app.goo.gl/..."
+              value={mapsLink}
+              onChange={(e) => setMapsLink(e.target.value)}
+              className={inputClass}
+            />
+            <button
+              type="button"
+              onClick={handleResolveMapsLink}
+              disabled={resolving || mapsLink.trim() === ""}
+              className="focus-ring shrink-0 rounded-xl bg-deep px-4 py-2.5 font-heading text-[13px] font-semibold text-cream transition hover:bg-deep-2 disabled:opacity-50"
+            >
+              {resolving ? "Getting\u2026" : "Get location"}
+            </button>
+          </div>
+        </Field>
+
+        {mapsMsg && (
+          <p
+            className={`text-[13px] ${mapsMsg.ok ? "text-green-700" : "text-red-600"}`}
+            role={mapsMsg.ok ? "status" : "alert"}
+          >
+            {mapsMsg.text}
+          </p>
+        )}
+
+        {hasCoords && (
+          <div className="rounded-xl bg-mist-2 p-3 text-[13px] text-deep">
+            <p className="font-semibold">
+              Pinned at {form.latitude}, {form.longitude}{" "}
+              <a
+                href={`https://www.google.com/maps?q=${form.latitude},${form.longitude}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ml-1 font-normal underline"
+              >
+                Check on Google Maps
+              </a>
+            </p>
+            {nearbyPreview.length > 0 ? (
+              <ul className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                {nearbyPreview.map((l) => (
+                  <li key={l.name} className="flex justify-between gap-3">
+                    <span>{l.name}</span>
+                    <span className="font-semibold">{formatKm(l.km)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-ink/60">
+                This location is outside the Ayodhya area, so the &quot;Nearby places in
+                Ayodhya&quot; block will not be shown for this hotel.
+              </p>
+            )}
+            <p className="mt-2 text-[12px] text-ink/50">
+              Distances to temples are worked out automatically from this location (straight-line,
+              approximate). There is nothing to type for them.
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4">
