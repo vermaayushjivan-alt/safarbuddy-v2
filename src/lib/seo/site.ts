@@ -36,8 +36,8 @@ export const SITE_DESCRIPTION =
 // here for Organization JSON-LD rather than inventing new figures
 // (RULE 11).
 export const ORG_CONTACT = {
-  email: 'safarbuddytravel@gmail.com',
-  phone: '+91 7307493338',
+  email: 'info@chalfirrtravels.com',
+  phone: '+91 9628704996',
   address:
     'FF Shop No. 6, Arohi Arcade, Munshipulia, Lucknow – 226016, Uttar Pradesh, India',
 };
@@ -46,4 +46,3 @@ export function absoluteUrl(path: string): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   return `${getSiteUrl()}${cleanPath}`;
     }
-
