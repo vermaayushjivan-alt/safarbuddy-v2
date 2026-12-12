@@ -1,34 +1,51 @@
 // ROOT PATH: src/components/home/Hero.tsx
 "use client";
 
-// HOME-HOTEL-SEARCH-01: Hotels is now the primary/default tab and the
-// only one with a real, functional search — matching the current
-// product priority (hotels first; other verticals have no backend yet).
-// Previously every tab rendered the same hardcoded flight-style fields
-// (From/To/Date/Travellers) with a fake "Search" button that only did a
-// setTimeout and went nowhere, regardless of which tab was active. That
-// was replaced with the shared HotelSearchBar (RULE 1 — same component
-// used on /hotels), which actually navigates to real search results.
-// The other verticals (Flights/Bus/Train/Holiday/Visa/Forex) have no
-// booking backend in this repo (see PROJECT_STATUS.md) — rather than
-// leave fake fields that silently do nothing, they show an honest
-// "Coming soon" state.
+// HOME-HOTEL-SEARCH-01: Hotels is the primary/default tab and the only one
+// with an in-place search form (the shared HotelSearchBar, same component used
+// on /hotels, which navigates to real search results).
+//
+// HERO-TABS-01: the desktop tab row now matches the mobile service grid
+// (src/components/home/ServicesGrid.tsx):
+//   - Hotels   -> live, shows the hotel search form.
+//   - Holiday  -> live, there is no package search form yet, so the tab routes
+//                 straight to /packages (the real package listing).
+//   - Flights, Bus, Train, Visa, Forex -> disabled with a "Soon" badge, so
+//     nobody clicks into an unfinished tab. They have no booking backend in
+//     this repo (see PROJECT_STATUS.md).
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { HotelSearchBar } from "@/components/public/HotelSearchBar";
 
-const tabs = [
-  "Hotels",
-  "Flights",
-  "Bus",
-  "Train",
-  "Holiday",
-  "Visa",
-  "Forex",
+type HeroTab =
+  | { label: string; kind: "search" } // shows its form inside the card
+  | { label: string; kind: "link"; href: string } // live, but lives on its own page
+  | { label: string; kind: "soon" }; // no backend yet
+
+const tabs: HeroTab[] = [
+  { label: "Hotels", kind: "search" },
+  { label: "Flights", kind: "soon" },
+  { label: "Bus", kind: "soon" },
+  { label: "Train", kind: "soon" },
+  { label: "Holiday", kind: "link", href: "/packages" },
+  { label: "Visa", kind: "soon" },
+  { label: "Forex", kind: "soon" },
 ];
 
 export default function Hero() {
+  const router = useRouter();
+  // Only "search" tabs can be selected; today that is just Hotels (index 0).
   const [activeTab, setActiveTab] = useState(0);
+
+  const handleSelect = (tab: HeroTab, index: number) => {
+    if (tab.kind === "soon") return;
+    if (tab.kind === "link") {
+      router.push(tab.href);
+      return;
+    }
+    setActiveTab(index);
+  };
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-deep via-deep to-deep-2 pb-16 pt-8 text-cream sm:pb-28 sm:pt-16">
@@ -66,37 +83,51 @@ export default function Hero() {
             aria-label="Travel type"
             className="hidden flex-wrap gap-1 border-b border-dashed border-deep/15 px-5 pt-4 sm:flex sm:px-7"
           >
-            {tabs.map((tab, i) => (
-              <button
-                key={tab}
-                role="tab"
-                type="button"
-                aria-selected={activeTab === i}
-                onClick={() => setActiveTab(i)}
-                className={`focus-ring rounded-t-lg px-4 py-2 font-heading text-[13px] font-medium transition ${
-                  activeTab === i
-                    ? "bg-mist text-deep"
-                    : "text-ink/50 hover:text-deep"
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
+            {tabs.map((tab, i) => {
+              const isSoon = tab.kind === "soon";
+              const isActive = tab.kind === "search" && activeTab === i;
+
+              return (
+                <button
+                  key={tab.label}
+                  role="tab"
+                  type="button"
+                  aria-selected={isActive}
+                  // Disabled tabs are skipped by the keyboard and announced as
+                  // unavailable; the visible "Soon" badge explains why.
+                  disabled={isSoon}
+                  aria-disabled={isSoon}
+                  onClick={() => handleSelect(tab, i)}
+                  // Warm the route up so Holiday -> /packages feels instant.
+                  onMouseEnter={
+                    tab.kind === "link" ? () => router.prefetch(tab.href) : undefined
+                  }
+                  onFocus={
+                    tab.kind === "link" ? () => router.prefetch(tab.href) : undefined
+                  }
+                  className={`focus-ring inline-flex items-center gap-1.5 rounded-t-lg px-4 py-2 font-heading text-[13px] font-medium transition ${
+                    isSoon
+                      ? "cursor-not-allowed text-ink/35"
+                      : isActive
+                        ? "bg-mist text-deep"
+                        : "text-ink/50 hover:text-deep"
+                  }`}
+                >
+                  {tab.label}
+                  {isSoon && (
+                    <span className="rounded-full bg-[#d9a73f] px-1.5 py-px font-heading text-[8px] font-bold uppercase tracking-wide text-[#3a2a06]">
+                      Soon
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          {activeTab === 0 ? (
-            <HotelSearchBar variant="hero" />
-          ) : (
-            <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center sm:px-7">
-              <p className="font-heading text-[15px] font-semibold text-deep">
-                {tabs[activeTab]} booking is coming soon
-              </p>
-              <p className="max-w-sm text-[13px] text-ink/55">
-                Hotels are live right now — we&apos;re building{" "}
-                {tabs[activeTab].toLowerCase()} next.
-              </p>
-            </div>
-          )}
+          {/* Hotels is the only tab with an in-place form; the others either
+              route away (Holiday) or are disabled (Soon), so there is no
+              "coming soon" panel to fall into. */}
+          <HotelSearchBar variant="hero" />
 
           <div className="route-tag flex items-center justify-between border-t border-dashed border-deep/15 px-6 py-3 text-[11px] text-ink/40 sm:px-7">
             <span>CHALFIRR · VERIFIED STAYS</span>
