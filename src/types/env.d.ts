@@ -36,12 +36,18 @@ declare namespace NodeJS {
     CASHFREE_API_VERSION?: string;
     NEXT_PUBLIC_CASHFREE_ENV?: 'sandbox' | 'production';
 
-    // Email
+    // Email (see src/lib/notifications/email.config.ts + email.client.ts)
+    FROM_EMAIL?: string;
+    ADMIN_EMAIL?: string;
+    EMAIL_PROVIDER?: 'smtp' | 'resend' | 'gmail';
+    SMTP_HOST?: string;
+    SMTP_PORT?: string;
+    SMTP_SECURE?: string;
+    SMTP_USER?: string;
+    SMTP_PASS?: string;
     RESEND_API_KEY?: string;
-    EMAIL_FROM?: string;
     GMAIL_USER?: string;
     GMAIL_APP_PASSWORD?: string;
-    ADMIN_NOTIFICATION_EMAIL?: string;
 
     // Google OAuth
     GOOGLE_CLIENT_ID?: string;
