@@ -14,6 +14,7 @@ import {
   searchPublishedHotels,
 } from "@/app/actions/hotel.actions";
 import { SITE_NAME } from "@/lib/seo/site";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 // SEO_AUDIT.md §3.2/§4 (Phase 4/11/16 principle) — this page already
 // supports a real ?city= search (HOME-HOTEL-SEARCH-01), which is a
@@ -41,43 +42,48 @@ export async function generateMetadata({
 
   // GOLIVE-14: "near me" results depend on the visitor's location: never index them.
   if (params.lat && params.lng) {
-    return {
+    return buildPageMetadata({
       title: `Hotels near you | ${SITE_NAME}`,
-      robots: { index: false, follow: true },
-    };
+      description: `Find hotels near your current location on ${SITE_NAME}. Compare rooms, prices and availability.`,
+      path: "/hotels",
+      noIndex: true,
+    });
   }
 
   // GOLIVE-16: sorted / filtered views are duplicates of the main list: never index them.
   if (hasSortOrFilter(params)) {
-    return {
+    return buildPageMetadata({
       title: `Hotels | ${SITE_NAME}`,
-      robots: { index: false, follow: true },
-    };
+      description: `Browse and book hotels across India on ${SITE_NAME}. Compare rooms, prices and availability.`,
+      path: "/hotels",
+      noIndex: true,
+    });
   }
 
   const page = Number(params.page ?? "1") || 1;
   const city = params.city?.trim();
 
   const title = city
-    ? `Hotels in ${city} | ${SITE_NAME}`
-    : `All Hotels | ${SITE_NAME}`;
+    ? `Hotels in ${city} - Compare Prices & Book Online | ${SITE_NAME}`
+    : `Hotels in India - Compare Prices & Book Online | ${SITE_NAME}`;
   const description = city
-    ? `Browse and book hotels in ${city} on ${SITE_NAME}. Compare rooms, prices, and availability.`
-    : `Browse and book hotels across India on ${SITE_NAME}. Compare rooms, prices, and availability.`;
+    ? `Browse and book hotels in ${city} on ${SITE_NAME}. Compare rooms, photos, prices and availability, and reserve your stay online at a fair price.`
+    : `Browse and book hotels, resorts and homestays across India on ${SITE_NAME}. Compare rooms, photos, prices and availability, and reserve online.`;
 
+  // Canonical always points at the clean city URL (or /hotels with no query at
+  // all). Page 1 of a city search (or the unfiltered list) is a real, unique,
+  // useful page; every other page is a paginated slice with no independent
+  // search value — index the canonical URL instead.
   const canonicalPath = city
     ? `/hotels?city=${encodeURIComponent(city)}`
     : "/hotels";
 
-  return {
+  return buildPageMetadata({
     title,
     description,
-    alternates: { canonical: canonicalPath },
-    // Page 1 of a city search (or the unfiltered list) is a real,
-    // unique, useful page. Every other page is a paginated slice with
-    // no independent search value — index the canonical URL instead.
-    robots: page > 1 ? { index: false, follow: true } : undefined,
-  };
+    path: canonicalPath,
+    noIndex: page > 1,
+  });
 }
 
 // PUBLIC-01 — public listing page for the AUTH-06 `/hotels` allowlist
