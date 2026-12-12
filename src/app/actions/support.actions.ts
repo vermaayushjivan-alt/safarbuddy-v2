@@ -26,6 +26,7 @@ import {
 } from '@/lib/repositories/help-ticket.repository';
 import { runAction, type ActionResult } from '@/lib/actions/action-result';
 import { sendEmail } from '@/lib/notifications/email.client';
+import { getAdminEmail } from '@/lib/notifications/email.config';
 
 /* -------------------------------------------------------------------------- */
 /* Caller + helpers                                                           */
@@ -56,7 +57,7 @@ function escapeHtml(value: string): string {
 // Best-effort: a failed email must never fail the customer's request.
 async function emailAdmin(subject: string, body: string): Promise<void> {
   try {
-    const to = process.env.ADMIN_NOTIFICATION_EMAIL;
+    const to = getAdminEmail();
     if (!to) return;
     const result = await sendEmail({
       to,
