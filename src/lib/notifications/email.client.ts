@@ -1,43 +1,44 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
+import { Resend } from 'resend';
+import {
+  extractEmailAddress,
+  getFromEmail,
+  splitAddresses,
+} from './email.config';
 
-// CONTACT-01: sends via Gmail SMTP (Nodemailer) instead of Resend.
-// Decided 2026-08-27 — Resend needs a verified domain to email anyone
-// other than the account owner, and no domain exists yet. This is an
-// interim provider: sendEmail()'s interface is unchanged, so swapping
-// back to Resend (or any other provider) later only means rewriting
-// this file, not dispatch.ts or anything that calls it.
+// EMAIL-DOMAIN-01: provider-agnostic sender. sendEmail()'s interface is
+// unchanged, so dispatch.ts and every other caller keep working as before.
 //
-// Requires a Gmail Account with 2-Step Verification enabled, and an
-// **App Password** (not the normal Gmail password) generated at
-// myaccount.google.com/apppasswords. Set GMAIL_USER (the Gmail
-// address) and GMAIL_APP_PASSWORD (the 16-character app password) in
-// .env.local — see .env.example.
+// The sender is always FROM_EMAIL (default "Chalfirr Travels
+// <info@chalfirrtravels.com>", see email.config.ts) — nothing here hardcodes
+// a Gmail address any more.
 //
-// Gmail's free sending limit is ~500 emails/day, and mail will show
-// the GMAIL_USER address as the sender — fine for current volume, but
-// worth revisiting once a real domain + Resend (or similar) is set up.
+// Provider selection (first match wins):
+//   1. EMAIL_PROVIDER=smtp | resend | gmail   (explicit override)
+//   2. SMTP_HOST + SMTP_USER + SMTP_PASS      -> "smtp"   (Nodemailer, any SMTP
+//                                                host: Hostinger, Zoho, Google
+//                                                Workspace, SES, ...)
+//   3. GMAIL_USER + GMAIL_APP_PASSWORD        -> "gmail"  (previous behaviour)
+//   4. RESEND_API_KEY                         -> "resend" (needs chalfirrtravels.com
+//                                                verified in Resend)
 //
-// Reads process.env directly (same pattern as cashfree.client.ts) —
-// src/lib/config/env.ts's `env` export is typed as a server/client
-// union, which loses server-only fields. Both vars are already
-// declared in the validated serverEnvSchema and in src/types/env.d.ts.
+// Env vars read here (all optional individually, see .env.example):
+//   EMAIL_PROVIDER, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS,
+//   RESEND_API_KEY, GMAIL_USER, GMAIL_APP_PASSWORD, FROM_EMAIL.
 //
-// Every caller must handle sendEmail() returning { success: false } —
-// this must never throw into a caller that isn't expecting it (see
-// dispatch.ts).
+// Reads process.env directly (same pattern as cashfree.client.ts).
+//
+// Every caller must handle sendEmail() returning { success: false } — this
+// must never throw into a caller that isn't expecting it (see dispatch.ts).
 
 export interface SendEmailInput {
+  // One address, or several separated by commas (ADMIN_EMAIL may hold a list).
   to: string;
   subject: string;
   html: string;
-  // CUSTOMER-NOTIFY-01 (this session): lets a caller attach the
-  // invoice PDF directly to the customer's confirmation email. Needed
-  // specifically because a guest-checkout customer (no account) has
-  // no way to log in and view/download the invoice from the
-  // dashboard — the only invoice access they get is whatever this
-  // email carries. A logged-in customer gets the same attachment too,
-  // for the same "email is a complete receipt, no extra click
-  // required" reason, not just as a guest-only workaround.
+  // CUSTOMER-NOTIFY-01: lets a caller attach the invoice PDF directly to the
+  // customer's confirmation email (guest-checkout customers have no other way
+  // to get the invoice).
   attachments?: { filename: string; content: Buffer; contentType?: string }[];
 }
 
@@ -45,31 +46,126 @@ export type SendEmailResult =
   | { success: true }
   | { success: false; error: string };
 
+export type EmailProvider = 'smtp' | 'resend' | 'gmail';
+
+const PROVIDERS: readonly EmailProvider[] = ['smtp', 'resend', 'gmail'];
+
+function envValue(name: string): string | undefined {
+  const v = (process.env[name] ?? '').trim().replace(/^["']+|["']+$/g, '').trim();
+  return v.length > 0 ? v : undefined;
+}
+
+function isConfigured(provider: EmailProvider): boolean {
+  switch (provider) {
+    case 'smtp':
+      return !!(envValue('SMTP_HOST') && envValue('SMTP_USER') && envValue('SMTP_PASS'));
+    case 'gmail':
+      return !!(envValue('GMAIL_USER') && envValue('GMAIL_APP_PASSWORD'));
+    case 'resend':
+      return !!envValue('RESEND_API_KEY');
+  }
+}
+
+/** Which provider will be used right now, or null when none is configured. */
+export function resolveEmailProvider(): EmailProvider | null {
+  const forced = envValue('EMAIL_PROVIDER')?.toLowerCase();
+  if (forced) {
+    if ((PROVIDERS as readonly string[]).includes(forced)) {
+      return isConfigured(forced as EmailProvider) ? (forced as EmailProvider) : null;
+    }
+    console.error(
+      `[email] EMAIL_PROVIDER="${forced}" is not one of smtp | resend | gmail — ignoring it`
+    );
+  }
+  if (isConfigured('smtp')) return 'smtp';
+  if (isConfigured('gmail')) return 'gmail';
+  if (isConfigured('resend')) return 'resend';
+  return null;
+}
+
+/**
+ * Nodemailer transporter for the "smtp" and "gmail" providers (null for
+ * "resend" / unconfigured). Exported so the auto-publish cron can reuse the
+ * exact same credentials with a connection pool.
+ */
+export function createSmtpTransporter(options?: {
+  pool?: boolean;
+  maxConnections?: number;
+}): Transporter | null {
+  const provider = resolveEmailProvider();
+  const pool = options?.pool
+    ? { pool: true, maxConnections: options.maxConnections ?? 3 }
+    : {};
+
+  if (provider === 'smtp') {
+    const port = Number(envValue('SMTP_PORT')) || 465;
+    const secureRaw = envValue('SMTP_SECURE')?.toLowerCase();
+    // Port 465 = implicit TLS (secure: true). 587/25 = STARTTLS (secure: false).
+    const secure = secureRaw ? secureRaw === 'true' || secureRaw === '1' : port === 465;
+    return nodemailer.createTransport({
+      host: envValue('SMTP_HOST'),
+      port,
+      secure,
+      auth: { user: envValue('SMTP_USER'), pass: envValue('SMTP_PASS') },
+      ...pool,
+    });
+  }
+
+  if (provider === 'gmail') {
+    return nodemailer.createTransport({
+      service: 'gmail',
+      auth: { user: envValue('GMAIL_USER'), pass: envValue('GMAIL_APP_PASSWORD') },
+      ...pool,
+    });
+  }
+
+  return null;
+}
+
 export async function sendEmail(
   input: SendEmailInput
 ): Promise<SendEmailResult> {
-  const gmailUser = process.env.GMAIL_USER;
-  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
+  const provider = resolveEmailProvider();
 
-  if (!gmailUser || !gmailAppPassword) {
+  if (!provider) {
     return {
       success: false,
       error:
-        'GMAIL_USER/GMAIL_APP_PASSWORD is not configured. Set both in .env.local (see .env.example).',
+        'No email provider configured. Set SMTP_HOST/SMTP_USER/SMTP_PASS, or RESEND_API_KEY, or GMAIL_USER/GMAIL_APP_PASSWORD (see .env.example).',
     };
   }
 
+  const from = getFromEmail();
+  const replyTo = extractEmailAddress(from);
+
   try {
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: gmailUser,
-        pass: gmailAppPassword,
-      },
-    });
+    if (provider === 'resend') {
+      const resend = new Resend(envValue('RESEND_API_KEY'));
+      const { error } = await resend.emails.send({
+        from,
+        to: splitAddresses(input.to),
+        reply_to: replyTo,
+        subject: input.subject,
+        html: input.html,
+        attachments: input.attachments?.map((a) => ({
+          filename: a.filename,
+          content: a.content,
+        })),
+      });
+      if (error) {
+        return { success: false, error: `${error.name}: ${error.message}` };
+      }
+      return { success: true };
+    }
+
+    const transporter = createSmtpTransporter();
+    if (!transporter) {
+      return { success: false, error: `Could not create a ${provider} transporter.` };
+    }
 
     await transporter.sendMail({
-      from: gmailUser,
+      from,
+      replyTo,
       to: input.to,
       subject: input.subject,
       html: input.html,
@@ -83,8 +179,7 @@ export async function sendEmail(
       error:
         error instanceof Error
           ? error.message
-          : 'Unknown error sending email via Gmail SMTP',
+          : `Unknown error sending email via ${provider}`,
     };
   }
 }
-
