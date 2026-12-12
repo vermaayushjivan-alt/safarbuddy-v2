@@ -349,8 +349,8 @@ export type FooterContact = {
 };
 
 export const footerContact: FooterContact = {
-  supportEmail: "safarbuddytravel@gmail.com",
-  supportPhone: "+91 7307493338",
+  supportEmail: "info@chalfirrtravels.com",
+  supportPhone: "+91 9628704996",
   address:
     "FF Shop No. 6, Arohi Arcade, Munshipulia, Lucknow – 226016, Uttar Pradesh, India",
   supportHours: "Monday – Sunday, 09:00 AM – 09:00 PM IST",
