@@ -1,7 +1,7 @@
 // ROOT PATH: src/lib/whatsapp/hotel-link.ts
 // Pure helpers for the "Chat on WhatsApp" button on hotel pages.
 
-/** "+91 73074 93338" -> "917307493338" (wa.me wants digits only, with country code). */
+/** "+91 9628704996" -> "919628704996" (wa.me wants digits only, with country code). */
 export function toWhatsAppNumber(phone: string): string {
   const digits = phone.replace(/\D+/g, "");
   if (digits.length === 10) return `91${digits}`;
