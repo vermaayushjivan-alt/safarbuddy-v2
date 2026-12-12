@@ -4,7 +4,7 @@ import { MessageCircle } from "lucide-react";
 
 // ---- Link helpers (kept in this file on purpose: one file to deploy) ----
 
-/** "+91 73074 93338" -> "917307493338" (wa.me wants digits only, with country code). */
+/** "+91 9628704996" -> "919628704996" (wa.me wants digits only, with country code). */
 export function toWhatsAppNumber(phone: string): string {
   const digits = phone.replace(/\D+/g, "");
   // 10-digit Indian mobile without country code -> prefix 91.
