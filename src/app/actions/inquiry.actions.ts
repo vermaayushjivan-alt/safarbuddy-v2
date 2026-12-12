@@ -20,6 +20,7 @@ import {
   type RateLimitRule,
 } from '@/lib/security/rate-limit';
 import { sendEmail } from '@/lib/notifications/email.client';
+import { getAdminEmail } from '@/lib/notifications/email.config';
 
 // Local rules so the shared RATE_LIMITS table stays untouched.
 const INQUIRY_PER_IP: RateLimitRule = { limit: 6, windowSeconds: 3_600 };
@@ -135,7 +136,7 @@ export async function submitHotelInquiry(
     // Best-effort admin email — the lead is already safe in the database.
     let emailSent = false;
     try {
-      const to = process.env.ADMIN_NOTIFICATION_EMAIL;
+      const to = getAdminEmail();
       if (to) {
         const waText = `Namaste ${parsed.name}, ChalFirr se bol raha hoon. Aapne ${hotel.hotel_name} ke liye enquiry ki thi.`;
         const waLink = `https://wa.me/91${parsed.phone}?text=${encodeURIComponent(waText)}`;
@@ -169,7 +170,7 @@ export async function submitHotelInquiry(
         emailSent = result.success;
         if (!result.success) console.error('[inquiry] admin email failed', result.error);
       } else {
-        console.error('[inquiry] ADMIN_NOTIFICATION_EMAIL not configured — email skipped');
+        console.error('[inquiry] admin email address is empty — email skipped');
       }
     } catch (error) {
       console.error('[inquiry] admin email failed', error);
