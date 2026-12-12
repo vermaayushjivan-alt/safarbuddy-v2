@@ -5,13 +5,12 @@ import Footer from "@/components/home/Footer";
 import { PackageGrid } from "@/components/public/PackageGrid";
 import { getPublishedPackages } from "@/app/actions/package.actions";
 import { SITE_NAME } from "@/lib/seo/site";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-// SEO_AUDIT.md §3.2 — same generic-metadata gap as /hotels,
-// /destinations. NOTE: there is no public /packages/[id] detail route
-// in this repository (confirmed — only .../book exists), so this
-// listing page is the only indexable package URL; it is not given
-// per-package metadata because no per-package page exists to attach it
-// to. See SEO_AUDIT.md for this finding.
+// SEO-META-01: NOTE — there is no public /packages/[slug] detail route in this
+// repository (only the login-gated /packages/[id]/book, which is blocked in
+// robots.txt), so this listing is the only indexable package URL. The booking
+// route carries its own per-package metadata (see packages/[id]/book/page.tsx).
 export async function generateMetadata({
   searchParams,
 }: {
@@ -20,12 +19,12 @@ export async function generateMetadata({
   const params = await searchParams;
   const page = Number(params.page ?? "1") || 1;
 
-  return {
-    title: `Holiday Packages | ${SITE_NAME}`,
-    description: `Browse curated holiday packages across India on ${SITE_NAME}.`,
-    alternates: { canonical: "/packages" },
-    robots: page > 1 ? { index: false, follow: true } : undefined,
-  };
+  return buildPageMetadata({
+    title: `Holiday Packages in India - Tour Packages & Getaways | ${SITE_NAME}`,
+    description: `Explore curated holiday and tour packages across India on ${SITE_NAME}. Compare durations, destinations and starting prices, then book your getaway online.`,
+    path: "/packages",
+    noIndex: page > 1,
+  });
 }
 
 // P1 fix — PACKAGE-PUBLIC-01: public listing page, closing the
