@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import Navbar from '@/components/home/Navbar';
 import Footer from '@/components/home/Footer';
@@ -5,6 +6,73 @@ import { getPackageForBooking } from '@/app/actions/package.actions';
 import { getAuthUser } from '@/lib/auth/session';
 import { isValidUuid } from '@/lib/utils/uuid';
 import BookingForm from '@/components/booking/BookingForm';
+import { SITE_NAME } from '@/lib/seo/site';
+import { buildPageMetadata, composeDescription } from '@/lib/seo/metadata';
+
+// SEO-META-01 — per-package metadata. There is no public /packages/[slug]
+// detail page in this repo, so this booking route is the only per-package URL.
+// It is login-gated and disallowed in robots.txt, so it is marked noindex; the
+// title/description/OpenGraph still give a proper browser-tab title and a clean
+// link preview when someone shares the package link (WhatsApp, etc.).
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+
+  const fallback = buildPageMetadata({
+    title: `Book a Holiday Package | ${SITE_NAME}`,
+    description: `Book a curated holiday package on ${SITE_NAME}.`,
+    path: `/packages/${id}/book`,
+    noIndex: true,
+  });
+
+  if (!isValidUuid(id)) return fallback;
+
+  const pkg = await getPackageForBooking(id);
+  // Only published packages get their details in metadata.
+  if (!pkg || String(pkg.status).toUpperCase() !== 'ACTIVE') return fallback;
+
+  const destination = pkg.city?.trim() || null;
+  const duration = pkg.duration?.trim() || null;
+  const price =
+    pkg.starting_price != null
+      ? `₹${Number(pkg.starting_price).toLocaleString('en-IN')}`
+      : null;
+
+  const title = [
+    pkg.package_name,
+    duration,
+    destination ? `Holiday Package to ${destination}` : 'Holiday Package',
+  ]
+    .filter(Boolean)
+    .join(' - ')
+    .concat(price ? ` from ${price}` : '')
+    .concat(` | ${SITE_NAME}`);
+
+  const description = composeDescription(
+    pkg.description ?? `${pkg.package_name} holiday package on ${SITE_NAME}.`,
+    [
+      destination ? `Destination: ${destination}.` : '',
+      duration ? `Duration: ${duration}.` : '',
+      price ? `Starting from ${price}.` : '',
+    ],
+    [
+      `Check inclusions and book securely on ${SITE_NAME}.`,
+      `Book securely on ${SITE_NAME}.`,
+    ]
+  );
+
+  return buildPageMetadata({
+    title,
+    description,
+    path: `/packages/${id}/book`,
+    image: pkg.thumbnail,
+    imageAlt: pkg.package_name,
+    noIndex: true,
+  });
+}
 
 // BOOKING-01 — no public /packages/[slug] listing/detail page exists yet
 // (only /admin/packages is built so far), so this route is addressed by
