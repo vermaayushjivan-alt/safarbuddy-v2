@@ -24,8 +24,8 @@ export const APP = {
   DESCRIPTION: 'Book flights, hotels, holiday packages and more with Chalfirr',
   VERSION: '0.1.0',
   COMPANY: 'Chalfirr Technologies',
-  SUPPORT_EMAIL: 'safarbuddytravel@gmail.com',
-  SUPPORT_PHONE: '+91 7307493338',
+  SUPPORT_EMAIL: 'info@chalfirrtravels.com',
+  SUPPORT_PHONE: '+91 9628704996',
 } as const;
 
 /**
