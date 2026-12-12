@@ -4,7 +4,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import campaigns from '@/data/campaigns.json';
 import { Resend } from 'resend';
-import nodemailer from 'nodemailer';
+import { createSmtpTransporter, resolveEmailProvider } from '@/lib/notifications/email.client';
+import { getFromEmail } from '@/lib/notifications/email.config';
 
 export const maxDuration = 60;
 
@@ -16,7 +17,7 @@ const supabase = createClient(
 // Env values me aksar quotes / space / newline chali jaati hai -> Meta 'Cannot parse access token' deta hai
 const cleanEnv = (v?: string) => (v ?? '').replace(/^[\s"']+|[\s"']+$/g, '').replace(/\s+/g, '') || undefined;
 
-const SITE_URL = (cleanEnv(process.env.NEXT_PUBLIC_SITE_URL) || 'https://safarbuddy-v2-two.vercel.app').replace(/\/$/, '');
+const SITE_URL = (cleanEnv(process.env.NEXT_PUBLIC_SITE_URL) || 'https://chalfirrtravels.com').replace(/\/$/, '');
 // Facebook caption me URL clickable hota hai; Instagram caption me nahi (isliye 'link in bio')
 const fbLinkLine = `\n\n🔗 Book karo: ${SITE_URL}/?utm_source=facebook&utm_medium=social&utm_campaign=auto_publish`;
 const igLinkLine = `\n\n🔗 Booking link: bio me (${SITE_URL.replace(/^https?:\/\//, '')})`;
@@ -68,9 +69,12 @@ export async function GET(request: Request) {
     const fbAccessToken = cleanEnv(process.env.FB_PAGE_ACCESS_TOKEN);
     const igUserId = cleanEnv(process.env.IG_USER_ID);
     const resendKey = process.env.RESEND_API_KEY;
-    const gmailUser = process.env.GMAIL_USER;
-    const gmailPass = process.env.GMAIL_APP_PASSWORD;
-    const useGmail = !!(gmailUser && gmailPass);
+    // EMAIL-DOMAIN-01: same provider selection as sendEmail() (SMTP / Gmail /
+    // Resend, see src/lib/notifications/email.client.ts) and the same sender
+    // (FROM_EMAIL, default Chalfirr Travels <info@chalfirrtravels.com>).
+    const emailProvider = resolveEmailProvider();
+    const useSmtp = emailProvider === 'smtp' || emailProvider === 'gmail';
+    const fromEmail = getFromEmail();
 
     // DRY RUN: kuch bhejta nahi, sirf config dikhata hai
     if (dryRun) {
@@ -81,7 +85,7 @@ export async function GET(request: Request) {
         users_query_error: usersError?.message ?? null,
         env: {
           RESEND_API_KEY: !!resendKey,
-          GMAIL_SMTP: useGmail,
+          EMAIL_PROVIDER: emailProvider,
           FB_PAGE_ID: !!fbPageId,
           FB_PAGE_ACCESS_TOKEN: !!fbAccessToken,
           IG_USER_ID: !!igUserId,
@@ -97,7 +101,7 @@ export async function GET(request: Request) {
         users_query_error: usersError?.message ?? null,
         env: {
           RESEND_API_KEY: !!resendKey,
-          GMAIL_SMTP: useGmail,
+          EMAIL_PROVIDER: emailProvider,
           FB_PAGE_ID: !!fbPageId,
           FB_PAGE_ACCESS_TOKEN: !!fbAccessToken,
           IG_USER_ID: !!igUserId,
@@ -140,8 +144,8 @@ export async function GET(request: Request) {
     // Resend batch is all-or-nothing: ONE bad address (example.com, sub.example.com,
     // typo...) fails the whole 100. So: strong filter first, and if a chunk still
     // fails we resend that chunk one-by-one and only skip the bad addresses.
-    if (!resendKey && !useGmail) {
-      results.email = { ok: false, skipped: true, detail: 'GMAIL_USER/GMAIL_APP_PASSWORD ya RESEND_API_KEY set nahi hai' };
+    if (!emailProvider) {
+      results.email = { ok: false, skipped: true, detail: 'Email provider set nahi hai (SMTP_HOST/SMTP_USER/SMTP_PASS, GMAIL_USER/GMAIL_APP_PASSWORD ya RESEND_API_KEY)' };
     } else if (usersError) {
       results.email = { ok: false, detail: `users query error: ${usersError.message}` };
     } else if (!users || users.length === 0) {
@@ -159,16 +163,13 @@ export async function GET(request: Request) {
         const skippedEmails = users.length - validUsers.length;
         if (validUsers.length === 0) throw new Error('Koi valid email nahi mili');
 
-        if (useGmail) {
-          // GMAIL MODE: Gmail SMTP (app password). Free limit ~500/day.
+        if (useSmtp) {
+          // SMTP MODE (Nodemailer): custom-domain SMTP or Gmail app password.
+          // Gmail free limit ~500/day; check your host's limit for custom SMTP.
           // 3 parallel sends, har email alag (kisi ko doosron ke address nahi dikhte).
-          const transporter = nodemailer.createTransport({
-            service: 'gmail',
-            pool: true,
-            maxConnections: 3,
-            auth: { user: gmailUser, pass: gmailPass },
-          });
-          const gFrom = process.env.MAIL_FROM || `ChalFirr <${gmailUser}>`;
+          const transporter = createSmtpTransporter({ pool: true, maxConnections: 3 });
+          if (!transporter) throw new Error('SMTP transporter could not be created');
+          const gFrom = fromEmail;
           let gSent = 0;
           const gFailed: string[] = [];
           const gErrors = new Set<string>();
@@ -195,11 +196,11 @@ export async function GET(request: Request) {
           if (gFailed.length) console.error('[auto-publish] gmail failed for', JSON.stringify(gFailed), JSON.stringify([...gErrors]));
           results.email =
             gSent > 0
-              ? { ok: true, detail: `${gSent} users ko bheji (Gmail), ${skippedEmails} invalid/test skip, ${gFailed.length} reject${gErrors.size ? ' | reason: ' + [...gErrors].slice(0, 3).join(' || ') : ''}` }
-              : { ok: false, detail: `Gmail se kisi ko nahi gayi | reason: ${[...gErrors].slice(0, 3).join(' || ')}` };
+              ? { ok: true, detail: `${gSent} users ko bheji (${emailProvider}), ${skippedEmails} invalid/test skip, ${gFailed.length} reject${gErrors.size ? ' | reason: ' + [...gErrors].slice(0, 3).join(' || ') : ''}` }
+              : { ok: false, detail: `${emailProvider} se kisi ko nahi gayi | reason: ${[...gErrors].slice(0, 3).join(' || ')}` };
         } else {
           const resend = new Resend(resendKey as string);
-          const from = process.env.MAIL_FROM || 'ChalFirr <onboarding@resend.dev>';
+          const from = fromEmail;
           const mk = (email: string) => ({
             from,
             to: email,
