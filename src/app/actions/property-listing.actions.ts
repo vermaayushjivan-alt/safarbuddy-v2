@@ -41,6 +41,7 @@ import {
   HotelFacilityLinkRepository,
 } from '@/lib/repositories/hotel-facility.repository';
 import { sendEmail } from '@/lib/notifications/email.client';
+import { getAdminEmail } from '@/lib/notifications/email.config';
 import { runAction, emptyToNull, type ActionResult } from '@/lib/actions/action-result';
 import { slugify } from '@/lib/utils/format';
 import { verifyCaptcha } from '@/lib/security/turnstile';
@@ -834,7 +835,7 @@ export async function submitPropertyListing(
     // primary record" caution as CONTACT-01's booking notifications).
     // TODO: alerting — hook a real alert (Sentry or similar) here if
     // this send fails, once that integration exists (RULE 39).
-    const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
+    const adminEmail = getAdminEmail();
     if (adminEmail) {
       const emailResult = await sendEmail({
         to: adminEmail,
@@ -868,7 +869,7 @@ export async function submitPropertyListing(
       }
     } else {
       console.error(
-        '[submitPropertyListing] ADMIN_NOTIFICATION_EMAIL not configured — skipped admin alert for hotel',
+        '[submitPropertyListing] admin email address is empty — skipped admin alert for hotel',
         hotel.id
       );
     }
@@ -894,8 +895,3 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
   }
-
-      
-
-
-      
