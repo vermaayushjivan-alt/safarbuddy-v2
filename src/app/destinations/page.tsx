@@ -5,6 +5,7 @@ import Footer from "@/components/home/Footer";
 import { DestinationGrid } from "@/components/public/DestinationGrid";
 import { getAllPublicDestinations } from "@/app/actions/destination.actions";
 import { SITE_NAME } from "@/lib/seo/site";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 // PUBLIC-01 — public listing page for the AUTH-06 `/destinations`
 // allowlist entry. Server component, no auth required.
@@ -20,12 +21,12 @@ export async function generateMetadata({
   const params = await searchParams;
   const page = Number(params.page ?? "1") || 1;
 
-  return {
-    title: `Destinations | ${SITE_NAME}`,
-    description: `Explore travel destinations across India and find hotels nearby on ${SITE_NAME}.`,
-    alternates: { canonical: "/destinations" },
-    robots: page > 1 ? { index: false, follow: true } : undefined,
-  };
+  return buildPageMetadata({
+    title: `Travel Destinations in India - Guides & Nearby Hotels | ${SITE_NAME}`,
+    description: `Explore travel destinations across India on ${SITE_NAME}. Read destination guides, see what each place is known for and find hotels nearby to book your stay.`,
+    path: "/destinations",
+    noIndex: page > 1,
+  });
 }
 
 export default async function DestinationsPage({
