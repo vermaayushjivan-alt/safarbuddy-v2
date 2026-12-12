@@ -17,7 +17,7 @@ export const LEGAL_LAST_UPDATED = "5 October 2026";
 // Consumer Protection (E-Commerce) Rules, 2020 require the Grievance
 // Officer's name and contact to be displayed (GOLIVE-13, decision D5).
 export const GRIEVANCE_OFFICER_NAME = "Ayush Jivan Verma";
-export const GRIEVANCE_OFFICER_PHONE = "+91 73074 93338";
+export const GRIEVANCE_OFFICER_PHONE = "+91 9628704996";
 
 export default function LegalPage({
   title,
@@ -69,7 +69,7 @@ export default function LegalPage({
           <p className="mt-1">
             Phone:{" "}
             <a
-              href="tel:+917307493338"
+              href="tel:+919628704996"
               className="focus-ring rounded font-medium text-deep underline"
             >
               {GRIEVANCE_OFFICER_PHONE}
