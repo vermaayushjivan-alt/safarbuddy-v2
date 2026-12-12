@@ -2,6 +2,7 @@ import { SupabaseClientType } from '@/lib/repositories/types';
 import { NotificationRepository } from '@/lib/repositories/notification.repository';
 import { VendorRepository } from '@/lib/repositories/vendor.repository';
 import { sendEmail } from './email.client';
+import { getAdminEmail } from './email.config';
 import { sendWhatsApp } from './whatsapp.client';
 
 // CONTACT-01 Part 2: fires when a booking is created. Never throws —
@@ -250,10 +251,11 @@ export async function notifyBookingCreated(
     // whether a hotel/vendor contact was resolved above — so the
     // admin always knows a payment just came in, same as the
     // always-created 'dashboard' row above but for the admin
-    // specifically. Reuses ADMIN_NOTIFICATION_EMAIL, the exact same
-    // env var property-listing.actions.ts already uses for its own
-    // admin alert (RULE 9 — no new env var invented).
-    const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
+    // specifically. EMAIL-DOMAIN-01: the recipient now comes from
+    // getAdminEmail() (ADMIN_EMAIL env var, default
+    // info@chalfirrtravels.com) — the same helper every other admin alert
+    // uses.
+    const adminEmail = getAdminEmail();
 
     await notificationRepo.createNotification({
       booking_id: input.bookingId,
@@ -264,7 +266,7 @@ export async function notifyBookingCreated(
       status: 'sent',
       error_message: adminEmail
         ? null
-        : 'ADMIN_NOTIFICATION_EMAIL not configured — admin email alert skipped.',
+        : 'Admin email address is empty — admin email alert skipped.',
       read_at: null,
       sent_at: new Date().toISOString(),
     });
@@ -295,7 +297,7 @@ export async function notifyBookingCreated(
       }
     } else {
       console.error(
-        '[notifications] ADMIN_NOTIFICATION_EMAIL not configured — skipped admin alert for booking',
+        '[notifications] admin email address is empty — skipped admin alert for booking',
         input.bookingId
       );
     }
@@ -399,4 +401,3 @@ export async function notifyCustomerBookingConfirmed(
     console.error('[notifications] notifyCustomerBookingConfirmed failed', error);
   }
 }
-
