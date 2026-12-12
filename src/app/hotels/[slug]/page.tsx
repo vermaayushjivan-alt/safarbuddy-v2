@@ -26,6 +26,7 @@ import { getBookableRoomsForHotel } from "@/app/actions/room-type.actions";
 import { getHotelFacilitiesPublic } from "@/app/actions/hotel-facility.actions";
 import { slugify } from "@/lib/utils/format";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo/site";
+import { buildHotelMetadata } from "@/lib/seo/metadata";
 import HotelGallery from "@/components/public/HotelGallery";
 import HotelMap from "@/components/public/HotelMap";
 import HotelInquiryForm from "@/components/public/HotelInquiryForm";
@@ -41,13 +42,13 @@ import { getHotelReviewSummary } from "@/app/actions/review.actions";
 import ReadMore from "@/components/public/ReadMore";
 import { HotelIcon } from "@/components/layout/nav-icons";
 
-// SEO_AUDIT.md §3.2/§3.4 — every hotel previously inherited the exact
-// same site-wide title/description from the root layout. Built only
-// from fields confirmed to exist on HotelRecord (RULE 7/11 — no
-// invented ratings, amenities, or copy). getHotelBySlug() already
-// filters to status === 'active' (see hotel.repository.ts
-// queryHotelBySlugValue), so every hotel this resolves to is public by
-// definition — no separate noindex branch is needed here.
+// SEO-META-01 — dynamic, server-side metadata for every hotel page (title,
+// 150-160 char description, canonical, OpenGraph and Twitter card with the
+// hotel's main image). Copy is built in src/lib/seo/metadata.ts from fields
+// confirmed to exist on HotelRecord (RULE 7/11 — no invented ratings,
+// amenities, or copy). getHotelBySlug() already filters to status ===
+// 'active' (see hotel.repository.ts queryHotelBySlugValue), so every hotel
+// this resolves to is public by definition — no separate noindex branch.
 export async function generateMetadata({
   params,
 }: {
@@ -57,61 +58,29 @@ export async function generateMetadata({
   const hotel = await getHotelBySlug(slug);
 
   if (!hotel) {
-    return { title: `Hotel not found | ${SITE_NAME}` };
+    return {
+      title: `Hotel not found | ${SITE_NAME}`,
+      robots: { index: false, follow: false },
+    };
   }
 
-  const canonicalSlug = slugify(hotel.slug) || hotel.slug;
-  const locationBits = [hotel.city, hotel.state].filter(Boolean).join(", ");
-  const title = locationBits
-    ? `${hotel.hotel_name} — Hotel in ${locationBits} | ${SITE_NAME}`
-    : `${hotel.hotel_name} | ${SITE_NAME}`;
-
-  // SEO-P1: the real "from" price (hotel.starting_price) in the fallback copy
-  // lifts click-through; it is only mentioned when the field actually has a value.
-  const priceBit =
-    hotel.starting_price != null
-      ? ` Rooms from ₹${hotel.starting_price.toLocaleString("en-IN")} per night.`
-      : "";
   // SEO-P2: real distance to Ram Mandir (computed from the hotel's own
   // coordinates) — only when it exists and the hotel is in the Ayodhya area.
   const ramMandir = getNearbyAyodhyaLandmarks(hotel.latitude, hotel.longitude).find(
     (l) => l.name === "Ram Mandir"
   );
-  const distBit = ramMandir
-    ? ` About ${formatKm(ramMandir.km)} from Ram Mandir.`
-    : "";
-  const rawDescription =
-    hotel.description?.trim() ||
-    (locationBits
-      ? `Book ${hotel.hotel_name} in ${locationBits}.${distBit}${priceBit} Compare rooms and prices, and reserve directly on ${SITE_NAME}.`
-      : `Book ${hotel.hotel_name} on ${SITE_NAME}.${distBit}${priceBit} Compare rooms and prices, and reserve directly.`);
-  const description =
-    rawDescription.length > 160
-      ? `${rawDescription.slice(0, 157).trimEnd()}...`
-      : rawDescription;
 
-  const canonicalPath = `/hotels/${canonicalSlug}`;
-  const ogImages = hotel.thumbnail ? [{ url: hotel.thumbnail }] : undefined;
-
-  return {
-    title,
-    description,
-    alternates: { canonical: canonicalPath },
-    openGraph: {
-      title,
-      description,
-      url: absoluteUrl(canonicalPath),
-      siteName: SITE_NAME,
-      type: "website",
-      images: ogImages,
-    },
-    twitter: {
-      card: ogImages ? "summary_large_image" : "summary",
-      title,
-      description,
-      images: ogImages,
-    },
-  };
+  return buildHotelMetadata({
+    name: hotel.hotel_name,
+    slug: slugify(hotel.slug) || hotel.slug,
+    city: hotel.city,
+    state: hotel.state,
+    description: hotel.description,
+    startingPrice: hotel.starting_price,
+    // hotel.thumbnail is the hotel's primary (is_primary) image.
+    image: hotel.thumbnail,
+    extraFact: ramMandir ? `About ${formatKm(ramMandir.km)} from Ram Mandir.` : null,
+  });
 }
 
 // HOTEL 404 FIX: this page fetches from Supabase inside a Server
