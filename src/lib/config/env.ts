@@ -44,25 +44,30 @@ const serverEnvSchema = z.object({
   // Optional: if unset, that endpoint stays switched off (RULE 30).
   CRON_SECRET: z.string().min(16).optional(),
   
-  // Email
-  RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().email().optional().default('noreply@chalfirr.com'),
+  // Email (EMAIL-DOMAIN-01 — see src/lib/notifications/email.config.ts and
+  // email.client.ts). All optional: with none of the provider credentials set,
+  // sendEmail() returns { success: false } instead of throwing (RULE 30).
+  //
+  // FROM_EMAIL is deliberately NOT validated with .email(): it normally holds
+  // a display name ("Chalfirr Travels <info@chalfirrtravels.com>"), which
+  // z.string().email() would reject and crash startup.
+  FROM_EMAIL: z.string().optional(), // default: Chalfirr Travels <info@chalfirrtravels.com>
+  ADMIN_EMAIL: z.string().optional(), // default: info@chalfirrtravels.com (comma-separate for several)
+  EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'gmail']).optional(),
 
-  // Gmail SMTP (CONTACT-01 interim provider — see email.client.ts).
-  // RULE 29 backfill (VENDOR-03/M2, 2026-08-28): these two vars were
-  // read directly via process.env in email.client.ts, whose own
-  // comment incorrectly claimed they were "already declared" here.
-  // They were not — logged in DOC_DEBT.md, fixed here.
+  // Nodemailer SMTP (e.g. Hostinger / Zoho / Google Workspace for info@chalfirrtravels.com)
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.string().optional(),
+  SMTP_SECURE: z.string().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+
+  // Resend (needs chalfirrtravels.com verified in Resend to send from it)
+  RESEND_API_KEY: z.string().optional(),
+
+  // Legacy Gmail SMTP (CONTACT-01 interim provider) — still supported.
   GMAIL_USER: z.string().optional(),
   GMAIL_APP_PASSWORD: z.string().optional(),
-
-  // VENDOR-03/M2 — where "new property listing submitted" alert
-  // emails are sent. Optional: if unset, the email step is skipped
-  // (logged, not thrown — see property-listing.actions.ts) rather
-  // than failing the whole submission over a missing notification
-  // address (RULE 30 — feature is gated off when credentials/config
-  // are missing, not a hard failure).
-  ADMIN_NOTIFICATION_EMAIL: z.string().email().optional(),
   
   // Google OAuth
   GOOGLE_CLIENT_ID: z.string().optional(),
@@ -72,7 +77,7 @@ const serverEnvSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
 
   // CHAT-02 Step 1 — homepage AI assistant widget (src/app/actions/ai-assistant.actions.ts).
-  // Optional, same RULE 30 pattern as ADMIN_NOTIFICATION_EMAIL above: if
+  // Optional, same RULE 30 pattern as the email settings above: if
   // unset, the widget still renders but replies with a graceful
   // "assistant not configured" message instead of throwing.
   ANTHROPIC_API_KEY: z.string().optional(),
