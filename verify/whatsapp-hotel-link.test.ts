@@ -9,11 +9,11 @@ import {
 
 describe("toWhatsAppNumber", () => {
   it("strips spaces and plus", () => {
-    expect(toWhatsAppNumber("+91 73074 93338")).toBe("917307493338");
-    expect(toWhatsAppNumber("+91 7307493338")).toBe("917307493338");
+    expect(toWhatsAppNumber("+91 96287 04996")).toBe("919628704996");
+    expect(toWhatsAppNumber("+91 9628704996")).toBe("919628704996");
   });
   it("adds 91 to a bare 10-digit mobile", () => {
-    expect(toWhatsAppNumber("7307493338")).toBe("917307493338");
+    expect(toWhatsAppNumber("9628704996")).toBe("919628704996");
   });
 });
 
@@ -26,7 +26,7 @@ describe("sanitizeRef", () => {
 });
 
 describe("buildHotelWhatsAppMessage", () => {
-  const base = { number: "917307493338", hotelName: "Hotel Raghuvar Residency", city: "Ayodhya", slug: "hotel-raghuvar-residency" };
+  const base = { number: "919628704996", hotelName: "Hotel Raghuvar Residency", city: "Ayodhya", slug: "hotel-raghuvar-residency" };
 
   it("names the hotel, city and slug reference", () => {
     const msg = buildHotelWhatsAppMessage(base);
@@ -45,8 +45,8 @@ describe("buildHotelWhatsAppMessage", () => {
 
 describe("buildHotelWhatsAppLink", () => {
   it("builds an encoded wa.me link", () => {
-    const link = buildHotelWhatsAppLink({ number: "917307493338", hotelName: "Hotel A & B", slug: "hotel-a-b" });
-    expect(link.startsWith("https://wa.me/917307493338?text=")).toBe(true);
+    const link = buildHotelWhatsAppLink({ number: "919628704996", hotelName: "Hotel A & B", slug: "hotel-a-b" });
+    expect(link.startsWith("https://wa.me/919628704996?text=")).toBe(true);
     expect(link).toContain(encodeURIComponent("Hotel A & B"));
     expect(link).not.toContain(" ");
   });
