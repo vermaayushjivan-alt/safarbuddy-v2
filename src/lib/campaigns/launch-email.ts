@@ -157,7 +157,7 @@ export function buildLaunchEmailHtml(input: {
     <!-- Footer -->
     <tr>
       <td align="center" class="px" style="padding:22px 24px 8px 24px;font-family:'Segoe UI',Arial,Helvetica,sans-serif;font-size:12px;line-height:19px;color:#6b7c93;">
-        <div>&#128222; <a href="tel:+917307493338" style="color:#0b2f5c;text-decoration:none;">+91 73074 93338</a> &nbsp;|&nbsp; &#9993; <a href="mailto:safarbuddytravel@gmail.com" style="color:#0b2f5c;text-decoration:none;">safarbuddytravel@gmail.com</a></div>
+        <div>&#128222; <a href="tel:+919628704996" style="color:#0b2f5c;text-decoration:none;">+91 9628704996</a> &nbsp;|&nbsp; &#9993; <a href="mailto:info@chalfirrtravels.com" style="color:#0b2f5c;text-decoration:none;">info@chalfirrtravels.com</a></div>
         <div style="margin-top:10px;">आपको यह email इसलिए मिला क्योंकि आपने Chalfirr पर account बनाया है।<br>अगर आप ऐसे emails नहीं चाहते, तो बस reply में &ldquo;STOP&rdquo; लिख दें।</div>
         <div style="margin-top:10px;">&copy; Chalfirr</div>
       </td>
